@@ -18,4 +18,4 @@ const dossier = buildDossier(output, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(output, 'dossier.json'), dossier);
-console.log(`Aetherhaul dossier ready: ${dossier.length} bytes`);
+console.log(`Aetherhaul dossier complete: ${dossier.length} bytes`);
