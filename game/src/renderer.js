@@ -2,6 +2,7 @@
 // glowing cores, impact sparks and force cues. No external images or fonts.
 
 import { GRID, PART_BY_ID, hammerGeometry } from './parts.js';
+import { SIEGES } from './missions.js';
 
 const WORLD_W = 980;
 const WORLD_H = 786;
@@ -187,7 +188,8 @@ export class Renderer {
       ctx.beginPath(); ctx.moveTo(part.x, part.y); ctx.lineTo(geo.ballX, geo.ballY); ctx.stroke();
       ctx.beginPath(); ctx.arc(geo.ballX, geo.ballY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
-      const dims = { frame: [120, 16], armor: [50, 28], rocket: [32, 16], brace: [8, 72], spring: [10, 54] }[kind] ?? [40, 16];
+      const dims = { frame: [120, 16], armor: [50, 28], rocket: [32, 16], brace: [8, 72], spring: [10, 54],
+        motor: [30, 20], lift: [24, 28], grapple: [18, 14] }[kind] ?? [40, 16];
       ctx.save();
       ctx.translate(part.x, part.y);
       ctx.rotate(part.angle);
@@ -199,7 +201,8 @@ export class Renderer {
 
   drawTerrain(game) {
     const ctx = this.ctx;
-    // Launch platform.
+    const siege = game.world?.siege ?? SIEGES[game.siegeIndex] ?? SIEGES[0];
+    const floorY = siege.floorY ?? 690;
     ctx.fillStyle = '#203d42';
     ctx.fillRect(0, 523, 260, 40);
     ctx.fillStyle = '#c68b4c';
@@ -208,8 +211,6 @@ export class Renderer {
     for (let x = 8; x < 260; x += 24) {
       ctx.beginPath(); ctx.moveTo(x, 563); ctx.lineTo(x + 12, 542); ctx.lineTo(x + 24, 563); ctx.fill();
     }
-
-    // Ramp plate and hazard stripes.
     ctx.save();
     ctx.translate(305, 600);
     ctx.rotate(1.107);
@@ -222,19 +223,30 @@ export class Renderer {
       ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x + 11, -10); ctx.lineTo(x + 19, -10); ctx.lineTo(x + 8, 10); ctx.fill();
     }
     ctx.restore();
-
-    // Foundry floor.
+    if (siege.sky) {
+      const trench = ctx.createLinearGradient(0, 660, 0, 786);
+      trench.addColorStop(0, '#071319');
+      trench.addColorStop(1, '#02090d');
+      ctx.fillStyle = trench;
+      ctx.fillRect(340, 660, 640, 126);
+      ctx.strokeStyle = '#d68b4b';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(340, 660); ctx.lineTo(660, floorY); ctx.stroke();
+      ctx.fillStyle = '#b6d8d3';
+      ctx.font = '700 13px "Trebuchet MS", sans-serif';
+      ctx.fillText('FURNACE TRENCH · LIFT OR GRAPPLE', 412, 754);
+    }
     ctx.fillStyle = '#1c3439';
-    ctx.fillRect(340, 690, 640, 96);
+    ctx.fillRect(siege.sky ? 660 : 340, floorY, 640, 786 - floorY);
     ctx.fillStyle = '#8b6a45';
-    ctx.fillRect(340, 690, 640, 7);
+    ctx.fillRect(siege.sky ? 660 : 340, floorY, 640, 7);
     ctx.strokeStyle = '#2c4b50';
     ctx.lineWidth = 2;
-    for (let x = 350; x < 980; x += 32) {
-      ctx.beginPath(); ctx.moveTo(x, 698); ctx.lineTo(x - 18, 730); ctx.stroke();
+    for (let x = 670; x < 980; x += 32) {
+      ctx.beginPath(); ctx.moveTo(x, floorY + 8); ctx.lineTo(x - 18, floorY + 40); ctx.stroke();
     }
     ctx.fillStyle = '#0d1d23';
-    ctx.fillRect(968, 530, 12, 160);
+    ctx.fillRect(968, siege.sky ? 120 : floorY - 160, 12, siege.sky ? floorY - 120 : 160);
   }
 
   drawJoints(world) {
@@ -352,8 +364,8 @@ export class Renderer {
       const style = {
         frame: ['#b98049', '#5d4027'], armor: ['#d89b5d', '#77472a'],
         rocket: ['#a9c3c3', '#405f63'], brace: ['#c4b09a', '#6d6053'], spring: ['#86d8cf', '#315f62'],
+        motor: ['#e1b369', '#6a492d'], lift: ['#91d9c7', '#315f62'], grapple: ['#c99557', '#58422d'],
       }[part.label] ?? ['#9bb5b4', '#40585d'];
-      ctx.save();
       polygon(ctx, part.vertices);
       const grad = ctx.createLinearGradient(part.bounds.min.x, part.bounds.min.y, part.bounds.max.x, part.bounds.max.y);
       grad.addColorStop(0, style[0]); grad.addColorStop(1, style[1]);
@@ -364,6 +376,31 @@ export class Renderer {
       ctx.restore();
     }
 
+    for (const bag of world.liftBodies) {
+      ctx.save();
+      ctx.translate(bag.position.x, bag.position.y - 23);
+      ctx.rotate(bag.angle);
+      const g = ctx.createRadialGradient(-6, -7, 2, 0, 0, 27);
+      g.addColorStop(0, '#d9fff0'); g.addColorStop(0.55, '#68bfb0'); g.addColorStop(1, '#234d54');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 22, 27, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c3fff0'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#9de3d2';
+      ctx.beginPath(); ctx.moveTo(0, 27); ctx.lineTo(0, 42); ctx.stroke();
+      ctx.restore();
+    }
+    if (world.grapple) {
+      const anchor = world.anchorBodies[0].position;
+      const target = world.grappleTarget.position;
+      ctx.save();
+      ctx.strokeStyle = '#ffd08a'; ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffe2aa';
+      ctx.beginPath(); ctx.arc(target.x, target.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     for (const hammer of world.hammers) {
       ctx.save();
       polygon(ctx, hammer.arm.vertices);
@@ -438,8 +475,8 @@ export class Renderer {
   // The target is visible while building: three stacks with their cores still intact.
   drawCitadelPreview(game) {
     const ctx = this.ctx;
-    const siege = game.siegeIndex === 0 ? { gap: 84, towerHeight: 3 } :
-      game.siegeIndex === 1 ? { gap: 80, towerHeight: 4 } : { gap: 78, towerHeight: 5 };
+    const siege = SIEGES[game.siegeIndex] ?? SIEGES[0];
+    const baseY = siege.floorY ?? 690;
     ctx.save();
     ctx.globalAlpha = 0.82;
     for (let tower = 0; tower < 3; tower++) {
@@ -447,7 +484,7 @@ export class Renderer {
       const rows = Math.min(6, siege.towerHeight + (tower === 1 ? 1 : 0));
       const width = siege.gap - 14;
       for (let row = 0; row < rows; row++) {
-        const y = 690 - 21 - row * 42;
+        const y = baseY - 21 - row * 42;
         const grad = ctx.createLinearGradient(cx - width / 2, y - 20, cx + width / 2, y + 20);
         grad.addColorStop(0, '#9bb5b3');
         grad.addColorStop(1, '#435f66');
@@ -458,7 +495,7 @@ export class Renderer {
         ctx.strokeRect(cx - width / 2, y - 20, width, 40);
         rivets(ctx, cx, y, width, 35, '#dfb477');
       }
-      const coreY = 690 - rows * 42 - 22;
+      const coreY = baseY - rows * 42 - 22;
       const glow = ctx.createRadialGradient(cx, coreY, 2, cx, coreY, 48);
       glow.addColorStop(0, '#a5fff0');
       glow.addColorStop(0.5, '#3eabb3aa');

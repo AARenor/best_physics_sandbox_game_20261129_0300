@@ -52,22 +52,32 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .meter.warm div { background: linear-gradient(90deg, #d78a3a, #ffd37f); }
 .meter.danger div { background: linear-gradient(90deg, #b84038, #ff8c6c); }
 
-.part { display: flex; align-items: center; gap: 8px; height: 45px; margin-bottom: 4px; padding: 3px 6px;
+.part { display: flex; align-items: center; gap: 6px; height: 34px; margin-bottom: 2px; padding: 2px 5px;
   background: #0e1e26; border: 1px solid #2a434c; border-left: 3px solid #3b5d64; cursor: pointer; }
 .part:hover { background: #17323b; }
 .part.selected { border-color: var(--copper); border-left-color: var(--copper); background: #243332;
   box-shadow: inset 0 0 14px #c07a3533; }
-.part-icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; font-size: 22px;
+.part-icon { width: 24px; height: 24px; flex: none; display: grid; place-items: center; font-size: 17px;
   color: #ffd394; background: linear-gradient(135deg, #2b4146, #17282e); border: 1px solid #45626a; }
-.part-copy { flex: 1; display: flex; flex-direction: column; line-height: 1.15; }
-.part-copy b { font-size: 15px; letter-spacing: .5px; }
-.part-copy small { font-size: 10px; color: var(--muted); }
-.part-key { width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; font-weight: 800;
+.part-copy { flex: 1; display: flex; flex-direction: column; line-height: 1.05; }
+.part-copy b { font-size: 11px; letter-spacing: .3px; }
+.part-copy small { font-size: 8px; color: var(--muted); }
+.part-key { width: 16px; height: 16px; display: grid; place-items: center; font-size: 9px; font-weight: 800;
   background: #263f47; border: 1px solid #4b6a70; color: var(--paper); }
-.blueprint { display: inline-block; margin: 0 4px 5px 0; padding: 6px 7px; font-size: 10px; font-weight: 700;
-  letter-spacing: .6px; background: #142a32; border: 1px solid #365862; }
+#blueprint-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.blueprint { min-width: 0; padding: 6px 2px; font-size: 8px; font-weight: 800; letter-spacing: .1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #142a32; border: 1px solid #365862; }
 .blueprint.selected { color: #142127; background: var(--copper); border-color: #ffe0a7; }
 .panel-note { margin-top: 10px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+.bench-actions { display: flex; gap: 5px; margin-top: 8px; }
+.bench-actions button { flex: 1; padding: 6px 3px; font-size: 9px; font-weight: 800; letter-spacing: .5px;
+  color: var(--cyan); background: #142f36; border: 1px solid #3a656b; }
+.bench-actions button:hover { color: #102329; background: var(--cyan); }
+.mission-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 8px 0 14px; }
+.mission-tabs button { height: 27px; font-size: 10px; font-weight: 800; color: var(--muted);
+  background: #10262d; border: 1px solid #34545c; }
+.mission-tabs button.active { color: #122329; background: var(--copper); border-color: #ffe0a7; }
+.mission-tabs button.saved::after { content: "◆"; display: block; font-size: 6px; color: var(--cyan); line-height: 4px; }
 .key { display: inline-block; padding: 0 4px; border: 1px solid #4a6b71; color: var(--paper); }
 
 #stage { position: relative; background: #071218; overflow: hidden; }

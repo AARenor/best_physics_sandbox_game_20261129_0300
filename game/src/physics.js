@@ -1,20 +1,13 @@
-// The Matter.js simulation: launch ramp, breakable citadel, bolted-together machine.
-// Nothing here draws; the renderer reads the bodies and the damage tables.
+// Matter.js rigid bodies: launch ramp, breakable citadel, bolted machine, lift and grapple.
+// Nothing here draws; the renderer reads the bodies and damage tables.
 
 import { hammerGeometry } from './parts.js';
 
 const M = globalThis.Matter;
 const { Bodies, Body, Composite, Constraint, Engine, Events, Vector } = M;
-
 const rect = (x, y, w, h, options = {}) => Bodies.rectangle(x, y, w, h, options);
-
-function localPoint(body, worldPoint) {
-  return { x: worldPoint.x - body.position.x, y: worldPoint.y - body.position.y };
-}
-
-function worldPoint(body, point) {
-  return Vector.add(body.position, Vector.rotate(point, body.angle));
-}
+const localPoint = (body, worldPoint) => ({ x: worldPoint.x - body.position.x, y: worldPoint.y - body.position.y });
+const worldPoint = (body, point) => Vector.add(body.position, Vector.rotate(point, body.angle));
 
 function releaseJoint(store, joint) {
   const i = store.indexOf(joint);
@@ -43,13 +36,18 @@ export class SiegeWorld {
     this.blocks = [];
     this.debris = [];
     this.rigParts = [];
+    this.liftBodies = [];
+    this.anchorBodies = [];
+    this.motorParts = [];
+    this.grapple = null;
+    this.grappleTarget = null;
     this.integrity = 100;
     this.boosting = false;
     this.finished = false;
     this.onImpact = () => {};
     this.onDestroy = () => {};
     this.onBreak = () => {};
-
+    this.onGrapple = () => {};
     this.createTerrain();
     this.createCitadel();
     this.createMachine();
@@ -58,11 +56,15 @@ export class SiegeWorld {
 
   createTerrain() {
     const groundOptions = { isStatic: true, friction: 0.92, restitution: 0.02, label: 'ground' };
+    const floorY = this.siege.floorY ?? 690;
     this.pad = rect(130, 523, 260, 26, groundOptions);
     this.ramp = rect(305, 600, 202, 20, { ...groundOptions, angle: 1.107 });
-    this.floor = rect(660, 730, 640, 80, groundOptions);
-    this.backstop = rect(978, 610, 18, 160, groundOptions);
-    Composite.add(this.world, [this.pad, this.ramp, this.floor, this.backstop]);
+    this.floor = rect(660, floorY + 40, 640, 80, groundOptions);
+    this.backstop = rect(978, this.siege.sky ? (120 + floorY) / 2 : floorY - 80, 18,
+      this.siege.sky ? floorY - 120 : 160, groundOptions);
+    const terrain = [this.pad, this.ramp, this.floor, this.backstop];
+    if (this.siege.sky) terrain.push(rect(500, 90, 1100, 20, groundOptions));
+    Composite.add(this.world, terrain);
   }
 
   createCitadel() {
@@ -70,13 +72,14 @@ export class SiegeWorld {
     const blocks = [];
     const cores = [];
     const joints = [];
+    const baseY = s.floorY ?? 690;
     for (let tower = 0; tower < 3; tower++) {
       const cx = 706 + tower * s.gap;
       const rows = Math.min(6, s.towerHeight + (tower === 1 ? 1 : 0));
       const width = s.gap - 14;
       let previous = null;
       for (let row = 0; row < rows; row++) {
-        const block = rect(cx, 690 - 21 - row * 42, width, 40, {
+        const block = rect(cx, baseY - 21 - row * 42, width, 40, {
           friction: 0.85, frictionStatic: 1, restitution: 0.03, density: 0.0022, label: 'block',
           render: { tower, row },
         });
@@ -94,8 +97,7 @@ export class SiegeWorld {
         }
         previous = block;
       }
-      const coreY = 690 - rows * 42 - 22;
-      const core = Bodies.circle(cx, coreY, 20, {
+      const core = Bodies.circle(cx, baseY - rows * 42 - 22, 20, {
         friction: 0.6, restitution: 0.16, density: 0.0014, label: 'core',
       });
       this.coreInfo.set(core.id, { hp: s.coreHp, max: s.coreHp, tower });
@@ -110,7 +112,7 @@ export class SiegeWorld {
         joints.push(cap);
       }
     }
-    // Two brittle walkways tie the stacks together: breaking them starts a cascade.
+    // Brittle walkways tie stacks together: breaking one starts a cascade.
     for (const row of [1, 2]) {
       for (let tower = 0; tower < 2; tower++) {
         const left = blocks.find((b) => b.render.tower === tower && b.render.row === row);
@@ -140,37 +142,42 @@ export class SiegeWorld {
       rocket: { w: 32, h: 16, density: 0.001 },
       brace: { w: 8, h: 72, density: 0.0012 },
       spring: { w: 10, h: 54, density: 0.0008 },
+      motor: { w: 30, h: 20, density: 0.0022 },
+      lift: { w: 24, h: 28, density: 0.00025 },
+      grapple: { w: 18, h: 14, density: 0.0012 },
     };
     for (const part of parts) {
       const shape = shapeOptions[part.type];
       if (!shape) continue;
-      structural.push(rect(part.x, part.y, shape.w, shape.h, {
+      const body = rect(part.x, part.y, shape.w, shape.h, {
         angle: part.angle, density: shape.density, friction: 0.7, label: part.type,
-      }));
+      });
+      structural.push(body);
+      if (part.type === 'lift') this.liftBodies.push(body);
+      if (part.type === 'grapple') this.anchorBodies.push(body);
+      if (part.type === 'motor') this.motorParts.push(part);
       this.rigParts.push(part);
     }
-    if (structural.length === 0) {
-      structural.push(rect(132, 470, 100, 16, { density: 0.0018, label: 'frame' }));
-    }
-    const chassis = Body.create({ parts: structural, friction: 0.7, frictionAir: 0.001, label: 'rig' });
-    this.chassis = chassis;
-    Composite.add(this.world, chassis);
+    if (structural.length === 0) structural.push(rect(132, 470, 100, 16, { density: 0.0018, label: 'frame' }));
+    this.chassis = Body.create({ parts: structural, friction: 0.7, frictionAir: 0.001, label: 'rig' });
+    this.liftBodies = this.chassis.parts.filter((body) => body.label === 'lift');
+    this.anchorBodies = this.chassis.parts.filter((body) => body.label === 'grapple');
+    Composite.add(this.world, this.chassis);
 
-    const wheels = [];
+    this.wheels = [];
     for (const part of parts.filter((p) => p.type === 'wheel')) {
       const wheel = Bodies.circle(part.x, part.y, 20, {
         density: 0.003, friction: 1, frictionStatic: 1, restitution: 0.05, label: 'wheel',
       });
       const joint = Constraint.create({
-        bodyA: chassis, pointA: localPoint(chassis, part), bodyB: wheel,
+        bodyA: this.chassis, pointA: localPoint(this.chassis, part), bodyB: wheel,
         pointB: { x: 0, y: 0 }, stiffness: 1, damping: 0.1, length: 0, label: 'axle',
       });
       joint.world = this.world;
       this.wheelJoints.push(joint);
-      wheels.push(wheel);
+      this.wheels.push(wheel);
     }
-    this.wheels = wheels;
-    Composite.add(this.world, [...wheels, ...this.wheelJoints]);
+    Composite.add(this.world, [...this.wheels, ...this.wheelJoints]);
 
     for (const part of parts.filter((p) => p.type === 'hammer')) {
       const geo = hammerGeometry(part);
@@ -181,7 +188,7 @@ export class SiegeWorld {
         density: 0.016, friction: 0.5, restitution: 0.12, label: 'hammer',
       });
       const hinge = Constraint.create({
-        bodyA: chassis, pointA: localPoint(chassis, part), bodyB: arm,
+        bodyA: this.chassis, pointA: localPoint(this.chassis, part), bodyB: arm,
         pointB: { x: 0, y: 45 }, stiffness: 1, damping: 0.06, length: 0, label: 'hinge',
       });
       const pin = Constraint.create({
@@ -196,8 +203,36 @@ export class SiegeWorld {
     }
   }
 
+  updateGrapple(wanted) {
+    if (!wanted || this.anchorBodies.length === 0) return this.releaseGrapple();
+    if (this.grapple) {
+      if (Vector.magnitude(Vector.sub(this.grappleTarget.position, this.chassis.position)) > 520) this.releaseGrapple();
+      return;
+    }
+    const anchor = this.anchorBodies[0].position;
+    const targets = [...this.blocks, ...this.cores].filter((body) => body.position.x > anchor.x - 40);
+    const score = (body) => Vector.magnitude(Vector.sub(body.position, anchor)) + Math.abs(body.position.y - anchor.y) * 0.08;
+    targets.sort((a, b) => score(a) - score(b));
+    const target = targets[0];
+    if (!target || score(target) > 540) return;
+    this.grapple = Constraint.create({
+      bodyA: this.chassis, pointA: localPoint(this.chassis, anchor), bodyB: target, pointB: { x: 0, y: 0 },
+      stiffness: 0.028, damping: 0.055, length: 0, label: 'grapple-line',
+    });
+    this.grappleTarget = target;
+    Composite.add(this.world, this.grapple);
+    this.onGrapple(target.position);
+  }
+
+  releaseGrapple() {
+    if (!this.grapple) return;
+    Composite.remove(this.world, this.grapple);
+    this.grapple = null;
+    this.grappleTarget = null;
+  }
+
   handleCollisions(pairs) {
-    if (this.time < 0.6) return; // let the stacked citadel settle before damage counts
+    if (this.time < 0.6) return;
     for (const pair of pairs) {
       const a = pair.bodyA;
       const b = pair.bodyB;
@@ -210,18 +245,11 @@ export class SiegeWorld {
       if (aStructure && bStructure && speed < 6) continue;
       let target = null;
       let kind = 'other';
-      for (const body of [a, b]) {
-        if (this.coreInfo.has(body.id)) { target = body; kind = 'core'; break; }
-      }
-      if (!target) {
-        for (const body of [a, b]) {
-          if (this.blockInfo.has(body.id)) { target = body; kind = 'block'; break; }
-        }
-      }
+      for (const body of [a, b]) if (this.coreInfo.has(body.id)) { target = body; kind = 'core'; break; }
+      if (!target) for (const body of [a, b]) if (this.blockInfo.has(body.id)) { target = body; kind = 'block'; break; }
       if (target) {
         const info = kind === 'core' ? this.coreInfo.get(target.id) : this.blockInfo.get(target.id);
-        const scale = kind === 'core' ? 3.0 : 2.5;
-        info.hp -= power * scale;
+        info.hp -= power * (kind === 'core' ? 3 : 2.5);
         this.onImpact({ x: point.x, y: point.y, power, kind, info, body: target });
         if (info.hp <= 0) {
           if (kind === 'core') this.destroyCore(target);
@@ -240,16 +268,13 @@ export class SiegeWorld {
   destroyBlock(block) {
     const info = this.blockInfo.get(block.id);
     if (!info) return;
+    if (this.grappleTarget === block) this.releaseGrapple();
     this.blockInfo.delete(block.id);
     Composite.remove(this.world, block);
     this.blocks = this.blocks.filter((b) => b !== block);
-    for (const joint of [...this.glue]) {
-      if (joint.bodyA === block || joint.bodyB === block) releaseJoint(this.glue, joint);
-    }
+    for (const joint of [...this.glue]) if (joint.bodyA === block || joint.bodyB === block) releaseJoint(this.glue, joint);
     this.spawnDebris(block.position.x, block.position.y, 'block');
     this.onDestroy({ kind: 'block', x: block.position.x, y: block.position.y, info });
-
-    // A masonry hit shakes loose nearby cores: the collapse does real work.
     for (const core of [...this.cores]) {
       if (Vector.magnitude(Vector.sub(core.position, block.position)) > 74) continue;
       const coreInfo = this.coreInfo.get(core.id);
@@ -263,25 +288,21 @@ export class SiegeWorld {
   destroyCore(core) {
     const info = this.coreInfo.get(core.id);
     if (!info) return;
+    if (this.grappleTarget === core) this.releaseGrapple();
     this.coreInfo.delete(core.id);
     Composite.remove(this.world, core);
     this.cores = this.cores.filter((c) => c !== core);
-    for (const joint of [...this.glue]) {
-      if (joint.bodyA === core || joint.bodyB === core) releaseJoint(this.glue, joint);
-    }
+    for (const joint of [...this.glue]) if (joint.bodyA === core || joint.bodyB === core) releaseJoint(this.glue, joint);
     this.spawnDebris(core.position.x, core.position.y, 'core');
     this.onDestroy({ kind: 'core', x: core.position.x, y: core.position.y, info });
   }
 
-  // Shattered masonry and cores stay in the world as tumbling, weighted fragments.
   spawnDebris(x, y, kind) {
     const count = kind === 'core' ? 4 : 3;
     for (let i = 0; i < count; i++) {
       const size = kind === 'core' ? 8 + Math.random() * 7 : 11 + Math.random() * 9;
       const shard = rect(x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 20,
-        size, size * 0.7, {
-          density: 0.0009, friction: 0.7, restitution: 0.3, label: 'debris',
-        });
+        size, size * 0.7, { density: 0.0009, friction: 0.7, restitution: 0.3, label: 'debris' });
       Body.setVelocity(shard, { x: (Math.random() - 0.5) * 11, y: -3 - Math.random() * 8 });
       Body.setAngularVelocity(shard, (Math.random() - 0.5) * 0.5);
       shard.debrisColor = kind === 'core' ? '#75cfc8' : '#8a9b98';
@@ -293,18 +314,20 @@ export class SiegeWorld {
   step(dt, input) {
     if (this.finished) return;
     this.time += dt;
-    // A gravity-fed run-up with a small engine torque: the wheels keep the visual spin,
-    // while a steady force on the chassis makes the machine actually leave the pad.
-    for (const wheel of this.wheels) Body.setAngularVelocity(wheel, 0.34);
-    const engineForce = this.chassis.mass * 0.0010;
+    const drive = 0.28 + this.motorParts.length * 0.18;
+    for (const wheel of this.wheels) Body.setAngularVelocity(wheel, drive);
+    const engineForce = this.chassis.position.x < 850
+      ? this.chassis.mass * (0.00038 + this.motorParts.length * 0.00042) : 0;
     Body.applyForce(this.chassis, this.chassis.position, { x: engineForce, y: 0 });
     this.boosting = Boolean(input.boost) && this.chassis.position.x < 830;
     if (this.boosting) {
       const force = this.chassis.mass * 0.0012;
       Body.applyForce(this.chassis, this.chassis.position, { x: force, y: -force * 0.14 });
     }
-    if (input.tilt) Body.applyForce(this.chassis, this.chassis.position, { x: 0, y: this.chassis.mass * 0.004 * input.tilt });
-
+    for (const bag of this.liftBodies) {
+      Body.applyForce(this.chassis, bag.position, { x: 0, y: -this.chassis.mass * 0.00036 });
+    }
+    this.updateGrapple(Boolean(input.grapple));
     for (const hammer of this.hammers) {
       const target = Math.sin(this.time * 3.4 + hammer.phase) * 0.9 + 0.25;
       let error = target - hammer.arm.angle;
@@ -312,16 +335,13 @@ export class SiegeWorld {
       while (error < -Math.PI) error += Math.PI * 2;
       Body.setAngularVelocity(hammer.arm, Math.max(-0.24, Math.min(0.24, error * 0.19)));
     }
-
     Engine.update(this.engine, Math.min(dt * 1000, 32));
-
     for (const piece of [...this.debris]) {
       if (this.time - piece.born > 5) {
         Composite.remove(this.world, piece.body);
         this.debris.splice(this.debris.indexOf(piece), 1);
       }
     }
-
     for (const joint of [...this.glue]) {
       if (!joint.bodyA || !joint.bodyB) continue;
       const pa = worldPoint(joint.bodyA, joint.pointA ?? { x: 0, y: 0 });
@@ -341,15 +361,8 @@ export class SiegeWorld {
     }
   }
 
-  get progress() {
-    const destroyed = this.siege.towerHeight - this.cores.length;
-    return Math.max(0, destroyed);
-  }
-
-  get speed() {
-    return Vector.magnitude(this.chassis.velocity) * 3;
-  }
-
+  get progress() { return Math.max(0, this.siege.towerHeight - this.cores.length); }
+  get speed() { return Vector.magnitude(this.chassis.velocity) * 3; }
   get maxStress() {
     let stress = 100 - this.integrity;
     for (const info of this.blockInfo.values()) stress = Math.max(stress, (1 - info.hp / info.max) * 100);

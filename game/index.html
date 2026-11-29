@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rivetbreaker — Copper Citadel</title>
+<title>Rivetbreaker — Foundry Trials</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,9 +10,9 @@
   <header id="topbar">
     <div class="brand">
       <div class="brand-mark">R</div>
-      <div class="brand-copy"><strong>RIVETBREAKER</strong><span>SIEGE WORKSHOP · COPPER CITADEL</span></div>
+      <div class="brand-copy"><strong>RIVETBREAKER</strong><span>SIEGE WORKSHOP · FOUNDRY TRIALS</span></div>
     </div>
-    <div class="top-stat"><span>SIEGE</span><strong id="siege-label">1 / 3</strong></div>
+    <div class="top-stat"><span>SIEGE</span><strong id="siege-label">1 / 4</strong></div>
     <div class="top-stat wide"><span id="siege-name">THE COPPER GATE</span><strong id="objective-label">BREAK 3 FURNACE CORES</strong></div>
     <div class="top-stat"><span>TIME</span><strong id="timer-label">75.0</strong></div>
     <div class="top-stat"><span>SCORE</span><strong id="score-label">0</strong></div>
@@ -23,13 +22,14 @@
 
   <main id="layout">
     <aside id="workshop" class="panel">
-      <div class="panel-head"><span>WORKSHOP</span><span class="tiny">PARTS / RIVETS</span></div>
+      <div class="panel-head"><span>WORKSHOP</span><span class="tiny">10 TYPES</span></div>
       <div class="budget-line"><span>BUILD BUDGET</span><strong id="budget-label">62 / 100</strong></div>
       <div class="budget-track"><div id="budget-fill"></div></div>
       <div id="parts-list"></div>
       <div class="panel-head sub"><span>BLUEPRINTS</span><span class="tiny">N TO CYCLE</span></div>
       <div id="blueprint-list"></div>
       <div class="panel-note"><span class="key">R</span> rotate · <span class="key">X</span> remove · drag to place parts on the grid</div>
+      <div class="bench-actions"><button id="save-button" type="button">SAVE RIG</button><button id="sandbox-button" type="button">FREE BUILD</button></div>
     </aside>
 
     <section id="stage">
@@ -41,7 +41,7 @@
     <aside id="intel" class="panel">
       <div class="panel-head"><span>SIEGE ORDER</span><span class="tiny" id="order-progress">0 / 3</span></div>
       <ul id="goal-list"></ul>
-      <div class="panel-head sub"><span>TELEMETRY</span><span class="tiny">LIVE</span></div>
+      <div id="mission-tabs" class="mission-tabs" aria-label="Choose a trial"></div>
       <div class="telemetry"><span>VELOCITY</span><b id="speed-value">0.0 m/s</b></div>
       <div class="meter"><div id="speed-fill"></div></div>
       <div class="telemetry"><span>IMPACT FORCE</span><b id="impact-value">0 kN</b></div>
@@ -58,7 +58,7 @@
     <button id="build-button" class="action primary" type="button">BUILD <span>1</span></button>
     <button id="launch-button" class="action go" type="button">RELEASE MACHINE <span>ENTER</span></button>
     <button id="reset-button" class="action" type="button">RESET <span>BACKSPACE</span></button>
-    <div class="legend"><b>1–7</b> part · <b>CLICK/DRAG</b> place · <b>R</b> rotate · <b>X/ RMB</b> remove · <b>SPACE</b> rocket · <b>A D</b> tilt · <b>N</b> blueprint · <b>P</b> pause</div>
+    <div class="legend"><b>1–0</b> part · <b>CLICK/DRAG</b> place · <b>R</b> rotate · <b>X/ RMB</b> remove · <b>SPACE</b> rocket · <b>A D</b> tilt · <b>E</b> grapple · <b>N</b> blueprint · <b>P</b> pause</div>
   </footer>
 </div>
 <script src="vendor/matter.min.js"></script>

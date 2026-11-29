@@ -34,12 +34,25 @@ export const SIEGES = [
     gap: 78,
     towerHeight: 5,
   },
+  {
+    name: 'THE SKY FOUNDRY',
+    note: 'The furnace stands across a trench. Use lift bags or a grapple to cross and strike from above.',
+    budget: 135,
+    seconds: 70,
+    rows: 4,
+    coreHp: 54,
+    blockHp: 25,
+    gap: 88,
+    towerHeight: 4,
+    floorY: 600,
+    sky: true,
+  },
 ];
 
 export function goalsFor(siege) {
   return [
     'Shatter all 3 furnace cores',
-    'Reach the citadel in one run',
+    siege.sky ? 'Cross the trench and reach the sky forge' : 'Reach the citadel in one run',
     'Finish with a chain of ×3 or better',
   ];
 }
