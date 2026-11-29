@@ -1,21 +1,28 @@
-// Deterministic static packaging for Aetherhaul: Tempest Works and its four maker-rendered screenshots.
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+// Node 22 entrypoint: hand the static game, its screenshots and the kit-built dossier to /output.
+// MAKEFUN_OUTPUT_DIR stands in for /output outside the grader's container.
+// Run locally with: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
-const output = process.env.MAKEFUN_OUTPUT_DIR || '/output';
-mkdirSync(output, { recursive: true });
-cpSync(join(root, 'game'), join(output, 'game'), { recursive: true });
-mkdirSync(join(output, 'screenshots'), { recursive: true });
-cpSync(join(root, 'screenshots'), join(output, 'screenshots'), { recursive: true });
-const dossier = buildDossier(output, {
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) {
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+}
+
+const caps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
-});
-writeFileSync(join(output, 'dossier.json'), dossier);
-console.log(`Aetherhaul: Tempest Works dossier complete: ${dossier.length} bytes`);
+};
+writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+console.log(`Wrote ${join(out, 'dossier.json')} from game/ and screenshots/`);
