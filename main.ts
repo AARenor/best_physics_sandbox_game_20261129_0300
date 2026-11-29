@@ -1,3 +1,4 @@
+// Deterministic static packaging for the Aetherhaul browser game and its four maker-rendered screenshots.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
