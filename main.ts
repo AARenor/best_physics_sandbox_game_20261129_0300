@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const output = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const output = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 mkdirSync(output, { recursive: true });
 cpSync(join(root, 'game'), join(output, 'game'), { recursive: true });
 mkdirSync(join(output, 'screenshots'), { recursive: true });
@@ -18,4 +18,4 @@ const dossier = buildDossier(output, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(output, 'dossier.json'), dossier);
-console.log(`Aetherhaul dossier written: ${dossier.length} bytes`);
+console.log(`Aetherhaul dossier ready: ${dossier.length} bytes`);
