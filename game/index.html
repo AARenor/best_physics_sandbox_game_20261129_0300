@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b25">
+  <title>Aetherhaul — Sky-Foundry Salvage</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Aetherhaul physics construction sandbox"></canvas>
+  <div class="vignette"></div>
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">A</span><div><h1>AETHERHAUL</h1><p>SKY-FOUNDRY SALVAGE</p></div></div>
+    <div class="contract-tab"><span class="eyebrow">CONTRACT 01</span><strong>The Far Light</strong><span id="difficulty">CALM AIR</span></div>
+    <div class="meters"><div class="meter"><span>TIME</span><b id="timer">01:30</b></div><div class="meter"><span>INTEGRITY</span><b id="integrity">100%</b></div><div class="meter score"><span>HAUL VALUE</span><b id="score">0</b></div></div>
+    <button id="sound" class="icon-button" title="Toggle sound">♪</button>
+  </header>
+  <aside id="parts-panel" class="panel">
+    <div class="panel-heading"><span class="eyebrow">FABRICATOR</span><h2>Build your haul</h2></div>
+    <div class="material-tabs"><button class="active" data-material="iron">IRON <b>12</b></button><button data-material="wood">CEDAR <b>18</b></button></div>
+    <div id="toolbox" class="toolbox"></div>
+    <div class="budget"><div><span>FRAME MASS</span><b id="mass">0 kg</b></div><div class="budget-track"><i id="mass-fill"></i></div><small id="budget-note">Lighter frames accelerate faster</small></div>
+    <button id="clear" class="text-button">⌫ Clear frame</button>
+  </aside>
+  <aside id="mission-panel" class="panel">
+    <div class="panel-heading"><span class="eyebrow">FLIGHT PLAN</span><h2>Deliver the sun-core</h2></div>
+    <div id="objective-list" class="objectives">
+      <div><i>1</i><span>Carry the <b>sun-core</b></span></div>
+      <div><i>2</i><span>Cross the <b>Foundry Gap</b></span></div>
+      <div><i>3</i><span>Land on the <b>receiver</b></span></div>
+    </div>
+    <div class="telemetry"><div><span>ALTITUDE</span><b id="altitude">18 m</b></div><div><span>VELOCITY</span><b id="velocity">0.0 m/s</b></div><div><span>WIND</span><b id="wind">→ 3.2</b></div><div><span>THRUST</span><b id="thrust">0%</b></div></div>
+    <div class="wind-card"><div class="wind-arrow">➜</div><div><span id="wind-label">STEADY WESTERLY</span><small>Gusts cycle every 8 seconds</small></div></div>
+    <div class="help"><span class="eyebrow">FLIGHT CONTROLS</span><p><kbd>A</kbd><kbd>D</kbd> Drive &amp; steer</p><p><kbd>W</kbd> Fire thrusters</p><p><kbd>S</kbd> Brake &amp; vent lift</p><p><kbd>Q</kbd><kbd>E</kbd> Rotate selected</p><p><kbd>SPACE</kbd> Pause / resume</p></div>
+  </aside>
+  <div id="mode-dock">
+    <button id="build-mode" class="mode active"><span>⌖</span> BUILD <kbd>B</kbd></button>
+    <button id="test-mode" class="mode"><span>▶</span> TEST <kbd>T</kbd></button>
+    <div class="dock-divider"></div>
+    <button id="undo" title="Undo (Z)">↶</button><button id="redo" title="Redo (Y)">↷</button>
+    <button id="slow" title="Slow motion (F)">½×</button>
+    <button id="reset" title="Reset contract (R)">⟲</button>
+  </div>
+  <button id="launch" class="launch"><span>RELEASE THE HAUL</span><small>SPACE TO PAUSE ONCE LAUNCHED</small></button>
+  <div id="tip"><b>CLICK</b> place part <span>·</span> <b>RIGHT DRAG</b> pan <span>·</span> <b>SHIFT</b> precise <span>·</span> <b>WHEEL</b> zoom</div>
+  <div id="toast" role="status"></div>
+  <div id="result" class="hidden"><div class="result-card"><span id="result-kicker" class="eyebrow">CONTRACT COMPLETE</span><h2 id="result-title">The Far Light burns again.</h2><p id="result-copy">Core delivered intact. The foundry wakes.</p><div id="result-stats"></div><button id="again">Build another haul <span>↗</span></button><button id="free-play" class="secondary">Open free-build foundry</button></div></div>
+  <script src="vendor/matter.min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
