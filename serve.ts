@@ -18,4 +18,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Aetherhaul: http://127.0.0.1:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Aetherhaul: Tempest Works — http://127.0.0.1:${port}`));

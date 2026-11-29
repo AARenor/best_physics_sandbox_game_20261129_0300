@@ -3,49 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101b25">
-  <title>Aetherhaul — Sky-Foundry Salvage</title>
+  <meta name="theme-color" content="#0b151e">
+  <title>Aetherhaul: Tempest Works — Physics Foundry</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <canvas id="world" aria-label="Aetherhaul physics construction sandbox"></canvas>
   <div class="vignette"></div>
   <header id="topbar">
-    <div class="brand"><span class="brand-mark">A</span><div><h1>AETHERHAUL</h1><p>SKY-FOUNDRY SALVAGE</p></div></div>
-    <div class="contract-tab"><span class="eyebrow">CONTRACT 01</span><strong>The Far Light</strong><span id="difficulty">CALM AIR</span></div>
-    <div class="meters"><div class="meter"><span>TIME</span><b id="timer">01:30</b></div><div class="meter"><span>INTEGRITY</span><b id="integrity">100%</b></div><div class="meter score"><span>HAUL VALUE</span><b id="score">0</b></div></div>
+    <div class="brand"><span class="brand-mark">A</span><div><h1>AETHERHAUL</h1><p>TEMPEST WORKS · SKY FOUNDRY</p></div></div>
+    <div class="contract-tab">
+      <span id="mission-code" class="eyebrow">CONTRACT 01</span>
+      <select id="mission-select" aria-label="Select delivery contract">
+        <option value="far-light">The Far Light</option>
+        <option value="needle-pass">Needle Pass</option>
+        <option value="storm-anvil">Storm Anvil</option>
+      </select>
+      <span id="difficulty">CALM AIR</span>
+    </div>
+    <div class="meters">
+      <div class="meter"><span>TIME</span><b id="timer">01:30</b></div>
+      <div class="meter"><span>INTEGRITY</span><b id="integrity">100%</b></div>
+      <div class="meter score"><span>HAUL VALUE</span><b id="score">0</b></div>
+    </div>
     <button id="sound" class="icon-button" title="Toggle sound">♪</button>
   </header>
+
   <aside id="parts-panel" class="panel">
-    <div class="panel-heading"><span class="eyebrow">FABRICATOR</span><h2>Build your haul</h2></div>
-    <div class="material-tabs"><button class="active" data-material="iron">IRON <b>12</b></button><button data-material="wood">CEDAR <b>18</b></button></div>
+    <div class="panel-heading"><span class="eyebrow">FABRICATOR  /  BAY 07</span><h2>Build your haul</h2></div>
+    <div class="material-tabs"><button class="active" data-material="iron">IRON <b>TOUGH</b></button><button data-material="wood">CEDAR <b>LIGHT</b></button></div>
     <div id="toolbox" class="toolbox"></div>
-    <div class="budget"><div><span>FRAME MASS</span><b id="mass">0 kg</b></div><div class="budget-track"><i id="mass-fill"></i></div><small id="budget-note">Lighter frames accelerate faster</small></div>
+    <div class="section-label"><span>LOAD BLUEPRINT</span><b id="blueprint-name">Kestrel</b></div>
+    <div class="blueprint-row">
+      <button class="blueprint active" data-blueprint="kestrel"><b>KESTREL</b><span>BALANCED · F1</span></button>
+      <button class="blueprint" data-blueprint="draft"><b>DRAFT HARE</b><span>FAST · F2</span></button>
+      <button class="blueprint" data-blueprint="mule"><b>STORM MULE</b><span>HEAVY · F3</span></button>
+    </div>
+    <div class="budget"><div><span>FRAME MASS</span><b id="mass">0 kg</b></div><div class="budget-track"><i id="mass-fill"></i></div><small id="budget-note">Balanced lift-to-mass ratio</small></div>
     <button id="clear" class="text-button">⌫ Clear frame</button>
   </aside>
+
   <aside id="mission-panel" class="panel">
-    <div class="panel-heading"><span class="eyebrow">FLIGHT PLAN</span><h2>Deliver the sun-core</h2></div>
+    <div class="panel-heading"><span class="eyebrow">FLIGHT PLAN</span><h2 id="objective-title">The Far Light</h2><p id="objective-copy" class="mission-copy">Carry the sun-core across the Foundry Gap and settle it on the receiver.</p></div>
     <div id="objective-list" class="objectives">
       <div><i>1</i><span>Carry the <b>sun-core</b></span></div>
       <div><i>2</i><span>Cross the <b>Foundry Gap</b></span></div>
-      <div><i>3</i><span>Land on the <b>receiver</b></span></div>
+      <div><i>3</i><span>Settle on the <b>receiver</b></span></div>
     </div>
-    <div class="telemetry"><div><span>ALTITUDE</span><b id="altitude">18 m</b></div><div><span>VELOCITY</span><b id="velocity">0.0 m/s</b></div><div><span>WIND</span><b id="wind">→ 3.2</b></div><div><span>THRUST</span><b id="thrust">0%</b></div></div>
-    <div class="wind-card"><div class="wind-arrow">➜</div><div><span id="wind-label">STEADY WESTERLY</span><small>Gusts cycle every 8 seconds</small></div></div>
-    <div class="help"><span class="eyebrow">FLIGHT CONTROLS</span><p><kbd>A</kbd><kbd>D</kbd> Drive &amp; steer</p><p><kbd>W</kbd> Fire thrusters</p><p><kbd>S</kbd> Brake &amp; vent lift</p><p><kbd>Q</kbd><kbd>E</kbd> Rotate selected</p><p><kbd>SPACE</kbd> Pause / resume</p></div>
+    <div class="route"><span class="route-node active"><i></i>GANTRY</span><em></em><span class="route-node"><i></i>GAP</span><em></em><span class="route-node"><i></i><b id="target-name">FAR LIGHT</b></span></div>
+    <div class="telemetry">
+      <div><span>ALTITUDE</span><b id="altitude">18 m</b></div><div><span>VELOCITY</span><b id="velocity">0.0 m/s</b></div>
+      <div><span>WIND</span><b id="wind">→ 3.2</b></div><div><span>THRUST</span><b id="thrust">0%</b></div>
+    </div>
+    <div class="stress-card"><div><span>WELD LOAD</span><b id="stress-value">0%</b></div><div class="stress-track"><i id="stress-fill"></i></div><small><span id="joint-count">0/0</span> joints · amber to red means fatigue</small></div>
+    <div class="wind-card"><div class="wind-arrow">➜</div><div><span id="wind-label">STEADY WESTERLY</span><small>Gusts cycle every 8 seconds</small></div><b id="rotor-status">ROTOR ON</b></div>
+    <div class="help"><span class="eyebrow">FLIGHT CONTROLS</span><p><kbd>A</kbd><kbd>D</kbd> Drive &amp; steer</p><p><kbd>W</kbd> Fire thrusters</p><p><kbd>X</kbd> Toggle lift rotor</p><p><kbd>S</kbd> Brake &amp; vent lift</p><p><kbd>Q</kbd><kbd>E</kbd> Rotate selected</p><p><kbd>SPACE</kbd> Pause / resume</p></div>
   </aside>
+
+  <div class="mission-rail">
+    <span class="eyebrow">CONTRACTS</span>
+    <button class="mission-choice active" data-mission="far-light"><b>01</b><span>THE FAR LIGHT<small>CALM AIR</small></span></button>
+    <button class="mission-choice" data-mission="needle-pass"><b>02</b><span>NEEDLE PASS<small>CROSSWIND</small></span></button>
+    <button class="mission-choice" data-mission="storm-anvil"><b>03</b><span>STORM ANVIL<small>GUST FRONT</small></span></button>
+  </div>
+
+  <div id="flight-callout" data-tone="mint"><b>HAUL RELEASED</b><span>X rotor · W rocket · A D steer</span></div>
   <div id="mode-dock">
     <button id="build-mode" class="mode active"><span>⌖</span> BUILD <kbd>B</kbd></button>
     <button id="test-mode" class="mode"><span>▶</span> TEST <kbd>T</kbd></button>
     <div class="dock-divider"></div>
+    <button id="pause" title="Pause / resume (Space)">Ⅱ</button>
     <button id="undo" title="Undo (Z)">↶</button><button id="redo" title="Redo (Y)">↷</button>
     <button id="slow" title="Slow motion (F)">½×</button>
     <button id="reset" title="Reset contract (R)">⟲</button>
   </div>
-  <button id="launch" class="launch"><span>RELEASE THE HAUL</span><small>SPACE TO PAUSE ONCE LAUNCHED</small></button>
-  <div id="tip"><b>CLICK</b> place part <span>·</span> <b>RIGHT DRAG</b> pan <span>·</span> <b>SHIFT</b> precise <span>·</span> <b>WHEEL</b> zoom</div>
+  <button id="launch" class="launch"><span>RELEASE THE HAUL</span><small>ENTER TO LAUNCH · SPACE TO PAUSE</small></button>
+  <div id="tip"><b>CLICK</b> place / drag <span>·</span> <b>RIGHT DRAG</b> pan <span>·</span> <b>SHIFT</b> precise <span>·</span> <b>WHEEL</b> zoom</div>
   <div id="toast" role="status"></div>
-  <div id="result" class="hidden"><div class="result-card"><span id="result-kicker" class="eyebrow">CONTRACT COMPLETE</span><h2 id="result-title">The Far Light burns again.</h2><p id="result-copy">Core delivered intact. The foundry wakes.</p><div id="result-stats"></div><button id="again">Build another haul <span>↗</span></button><button id="free-play" class="secondary">Open free-build foundry</button></div></div>
+  <div id="result" class="hidden"><div class="result-card">
+    <span id="result-kicker" class="eyebrow">CONTRACT COMPLETE</span><h2 id="result-title">The Far Light burns again.</h2><p id="result-copy">Core delivered intact. The foundry wakes.</p>
+    <div id="result-stats"></div><button id="again">Rebuild this haul <span>↗</span></button><button id="next-contract">Next contract <span>→</span></button><button id="free-play" class="secondary">Open free-build foundry</button>
+  </div></div>
   <script src="vendor/matter.min.js"></script>
   <script type="module" src="main.js"></script>
 </body>

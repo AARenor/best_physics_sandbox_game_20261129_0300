@@ -1,4 +1,4 @@
-// Deterministic static packaging for the Aetherhaul browser game and its four maker-rendered screenshots.
+// Deterministic static packaging for Aetherhaul: Tempest Works and its four maker-rendered screenshots.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,4 +18,4 @@ const dossier = buildDossier(output, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(output, 'dossier.json'), dossier);
-console.log(`Aetherhaul dossier complete: ${dossier.length} bytes`);
+console.log(`Aetherhaul: Tempest Works dossier complete: ${dossier.length} bytes`);
