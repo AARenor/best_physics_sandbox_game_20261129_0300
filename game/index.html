@@ -2,66 +2,72 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rivetbreaker — Foundry Trials</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>BRASSQUAKE — Wreck Yard Trials</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <div class="brand">
-      <div class="brand-mark">R</div>
-      <div class="brand-copy"><strong>RIVETBREAKER</strong><span>SIEGE WORKSHOP · FOUNDRY TRIALS</span></div>
+      <span class="brand-icon">✷</span>
+      <span class="brand-words"><b>BRASSQUAKE</b><small>WRECK YARD · PHYSICS WORKSHOP</small></span>
     </div>
-    <div class="top-stat"><span>SIEGE</span><strong id="siege-label">1 / 4</strong></div>
-    <div class="top-stat wide"><span id="siege-name">THE COPPER GATE</span><strong id="objective-label">BREAK 3 FURNACE CORES</strong></div>
-    <div class="top-stat"><span>TIME</span><strong id="timer-label">75.0</strong></div>
-    <div class="top-stat"><span>SCORE</span><strong id="score-label">0</strong></div>
-    <div class="top-stat"><span>BEST</span><strong id="best-label">0</strong></div>
-    <button id="sound-button" class="icon-button" type="button" title="Toggle sound">SOUND ON</button>
+    <div class="top-cell"><span>TRIAL</span><strong id="trial-label">1 / 5</strong></div>
+    <div class="top-cell grow"><span id="trial-name">THE COPPER SILO</span><strong id="objective-label">SHATTER 3 BEACON CORES</strong></div>
+    <div class="top-cell"><span>TIME</span><strong id="timer-label">90.0</strong></div>
+    <div class="top-cell"><span>SCORE</span><strong id="score-label">0</strong></div>
+    <div class="top-cell"><span>BEST</span><strong id="best-label">0</strong></div>
+    <button id="sound-button" class="small-button" type="button">SOUND ON</button>
   </header>
 
   <main id="layout">
-    <aside id="workshop" class="panel">
-      <div class="panel-head"><span>WORKSHOP</span><span class="tiny">10 TYPES</span></div>
-      <div class="budget-line"><span>BUILD BUDGET</span><strong id="budget-label">62 / 100</strong></div>
-      <div class="budget-track"><div id="budget-fill"></div></div>
+    <aside id="workshop" class="side-panel">
+      <div class="panel-title"><span>WORKSHOP</span><em>8 PARTS</em></div>
+      <div class="rivet-line"><span>RIVETS</span><b id="budget-label">72 / 100</b></div>
+      <div class="track"><i id="budget-fill"></i></div>
       <div id="parts-list"></div>
-      <div class="panel-head sub"><span>BLUEPRINTS</span><span class="tiny">N TO CYCLE</span></div>
+      <div class="panel-title small"><span>BLUEPRINTS</span><em>N TO CYCLE</em></div>
       <div id="blueprint-list"></div>
-      <div class="panel-note"><span class="key">R</span> rotate · <span class="key">X</span> remove · drag to place parts on the grid</div>
-      <div class="bench-actions"><button id="save-button" type="button">SAVE RIG</button><button id="sandbox-button" type="button">FREE BUILD</button></div>
+      <p class="help">Click a part, then click the assembly grid. <b>R</b> rotates, <b>X</b> removes. Drag to bolt several parts.</p>
+      <div class="side-actions"><button id="save-button" type="button">KEEP THIS RIG</button><button id="free-button" type="button">FREE WRECK</button></div>
     </aside>
 
     <section id="stage">
-      <canvas id="world" width="800" height="642"></canvas>
-      <div id="stage-caption"><span id="phase-caption">BUILD MODE · FIT YOUR BREAKING MACHINE</span><span id="hint-caption">CLICK A PART, THEN CLICK THE GRID</span></div>
-      <div id="banner" class="hidden"><strong id="banner-title">CITADEL BREACHED</strong><span id="banner-detail">All furnace cores shattered</span><button id="banner-action" type="button">NEXT SIEGE</button></div>
+      <canvas id="world" width="800" height="620"></canvas>
+      <div id="stage-caption"><b id="phase-caption">BUILD MODE · BOLT TOGETHER A WRECKING MACHINE</b><span id="hint-caption">CHOOSE A PART AND CLICK THE GRID</span></div>
+      <div id="result-card" class="hidden">
+        <strong id="result-title">YARD CLEARED</strong>
+        <span id="result-detail">All beacon cores shattered</span>
+        <div id="result-stars">★ ★ ★</div>
+        <button id="result-button" type="button">NEXT TRIAL →</button>
+      </div>
     </section>
-
-    <aside id="intel" class="panel">
-      <div class="panel-head"><span>SIEGE ORDER</span><span class="tiny" id="order-progress">0 / 3</span></div>
-      <ul id="goal-list"></ul>
-      <div id="mission-tabs" class="mission-tabs" aria-label="Choose a trial"></div>
-      <div class="telemetry"><span>VELOCITY</span><b id="speed-value">0.0 m/s</b></div>
-      <div class="meter"><div id="speed-fill"></div></div>
-      <div class="telemetry"><span>IMPACT FORCE</span><b id="impact-value">0 kN</b></div>
-      <div class="meter warm"><div id="impact-fill"></div></div>
-      <div class="telemetry"><span>FRAME STRESS</span><b id="stress-value">0%</b></div>
-      <div class="meter danger"><div id="stress-fill"></div></div>
-      <div class="panel-head sub"><span>FOUNDRY NOTES</span></div>
-      <p id="flavour">Bolt a heavy hammer to a light frame. Speed breaks walls; mass breaks cores.</p>
-      <div class="combo-box"><span>CHAIN</span><strong id="combo-value">×1</strong></div>
+    <aside id="telemetry" class="side-panel">
+      <div class="panel-title"><span>TRIAL ORDER</span><em id="order-label">0 / 3</em></div>
+      <ol id="goal-list"></ol>
+      <div class="trial-rail" id="trial-rail"></div>
+      <div class="readout"><span>VELOCITY</span><b id="speed-value">0.0 m/s</b></div>
+      <div class="track"><i id="speed-fill"></i></div>
+      <div class="readout"><span>IMPACT</span><b id="impact-value">0 kN</b></div>
+      <div class="track warm"><i id="impact-fill"></i></div>
+      <div class="readout"><span>RIG STRESS</span><b id="stress-value">0%</b></div>
+      <div class="track danger"><i id="stress-fill"></i></div>
+      <div class="panel-title small"><span>YARD NOTES</span></div>
+      <p id="flavour">A heavy hammer on a light frame: speed breaks brick, mass breaks cores.</p>
+      <div class="chain-box"><span>DEMOLITION CHAIN</span><b id="chain-value">×1</b></div>
     </aside>
   </main>
 
   <footer id="controlbar">
-    <button id="build-button" class="action primary" type="button">BUILD <span>1</span></button>
-    <button id="launch-button" class="action go" type="button">RELEASE MACHINE <span>ENTER</span></button>
-    <button id="reset-button" class="action" type="button">RESET <span>BACKSPACE</span></button>
-    <div class="legend"><b>1–0</b> part · <b>CLICK/DRAG</b> place · <b>R</b> rotate · <b>X/ RMB</b> remove · <b>SPACE</b> rocket · <b>A D</b> tilt · <b>E</b> grapple · <b>N</b> blueprint · <b>P</b> pause</div>
+    <button id="build-button" class="action" type="button">BUILD <kbd>1</kbd></button>
+    <button id="launch-button" class="action launch" type="button">RELEASE MACHINE <kbd>ENTER</kbd></button>
+    <button id="reset-button" class="action" type="button">RESET <kbd>BACKSPACE</kbd></button>
+    <div class="key-guide"><b>1–8</b> part · <b>CLICK / DRAG</b> bolt · <b>R</b> rotate · <b>X</b> unbolt · <b>SPACE</b> boost · <b>A D</b> tilt · <b>E</b> grapple · <b>P</b> pause</div>
   </footer>
 </div>
 <script src="vendor/matter.min.js"></script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/game-main.js"></script>
 </body>
 </html>
