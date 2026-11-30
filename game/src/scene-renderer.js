@@ -40,9 +40,10 @@ export class SceneRenderer {
   render(game) {
     const ctx = this.ctx;
     const running = game.mode !== 'build';
-    const viewWidth = running ? 820 : WORLD_W;
-    const viewX = running ? 150 : 0;
-    const viewY = running ? 120 : 0;
+    const viewWidth = running ? 760 : WORLD_W;
+    const focus = game.world ? game.world.chassis.position.x : 400;
+    const viewX = running ? Math.max(80, Math.min(WORLD_W - viewWidth, focus - 360)) : 0;
+    const viewY = running ? 150 : 0;
     const scale = this.canvas.width / viewWidth;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
